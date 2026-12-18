@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#12100a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Nivel Cero" />
+    <title>Nivel Cero — Supervivencia en los Backrooms</title>
+    <meta name="description" content="Juego pixel art top-down de supervivencia en los Backrooms. Escapa de entidades por un mapa gigante, gana puntos al sobrevivir y desbloquea mejoras y skins." />
+    <meta property="og:title" content="Nivel Cero — Supervivencia en los Backrooms" />
+    <meta property="og:description" content="Explora un mapa gigante, escapa de las entidades y canjea tus puntos por mejoras y skins." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      html, body, #root {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: #12100a;
+        color: #f2ecd6;
+      }
+      #boot-fallback, #boot-error-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background-color: #12100a;
+        color: #f2ecd6;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .boot-card {
+        width: 100%;
+        max-width: 448px;
+        border: 1px solid #5c502c;
+        background-color: #1a160d;
+        padding: 24px;
+        box-sizing: border-box;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      }
+      .boot-title {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #e8cc61;
+      }
+      .boot-msg {
+        margin: 12px 0 0;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #d4cbb0;
+      }
+      .boot-detail {
+        margin: 12px 0 0;
+        padding: 10px;
+        border: 1px solid #4a2020;
+        background-color: #1a0d0d;
+        color: #fca5a5;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.45;
+        word-break: break-word;
+        white-space: pre-wrap;
+      }
+      .boot-actions {
+        margin-top: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .boot-btn {
+        min-height: 44px;
+        flex: 1 1 140px;
+        padding: 8px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 0;
+      }
+      .boot-btn-primary {
+        border: 1px solid #e8cc61;
+        background-color: #e8cc61;
+        color: #141109;
+      }
+      .boot-btn-secondary {
+        border: 1px solid #5c502c;
+        background-color: #211d13;
+        color: #f2ecd6;
+      }
+      .boot-hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="bg-[#12100a] text-[#f2ecd6] antialiased overflow-hidden select-none">
+    <div id="root">
+      <div id="boot-fallback" role="status" aria-live="polite">
+        <div class="boot-card">
+          <h1 class="boot-title">Nivel Cero</h1>
+          <p id="boot-msg" class="boot-msg">Cargando Nivel Cero...</p>
+          <p id="boot-detail" class="boot-detail boot-hidden"></p>
+          <div id="boot-actions" class="boot-actions boot-hidden">
+            <button id="boot-reload" type="button" class="boot-btn boot-btn-primary">Recargar</button>
+            <button id="boot-reset" type="button" class="boot-btn boot-btn-secondary">Reiniciar datos</button>
+          </div>
+          <noscript>
+            <p class="boot-detail">Activa JavaScript en tu navegador para jugar Nivel Cero.</p>
+          </noscript>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var hasError = false;
+        var timerId = null;
+        window.__nivelCeroMounted = false;
+
+        function isIgnored(text) {
+          if (!text) return false;
+          var s = String(text);
+          return (
+            s.indexOf('WebSocket') !== -1 ||
+            s.indexOf('@vite/client') !== -1 ||
+            s.indexOf('ResizeObserver loop') !== -1 ||
+            s.indexOf('_aistudio-iframe') !== -1 ||
+            s.indexOf('fonts.googleapis.com') !== -1 ||
+            s.indexOf('fonts.gstatic.com') !== -1
+          );
+        }
+
+        function formatError(err) {
+          if (!err) return '';
+          if (typeof err === 'string') return err;
+          if (err.name && err.message) return err.name + ': ' + err.message;
+          if (err.message) return String(err.message);
+          try {
+            return String(err);
+          } catch (e) {
+            return 'Error desconocido';
+          }
+        }
+
+        function doReload() {
+          window.location.reload();
+        }
+
+        function doReset() {
+          try {
+            window.localStorage.removeItem('nivel_cero_save_v1');
+            window.localStorage.removeItem('nivel_cero_controls_v1');
+          } catch (e) {
+            // Ignore storage access errors
+          }
+          window.location.reload();
+        }
+
+        function bindButtons(container) {
+          if (!container) return;
+          var reloadBtn = container.querySelector('#boot-reload');
+          var resetBtn = container.querySelector('#boot-reset');
+          if (reloadBtn && !reloadBtn._bound) {
+            reloadBtn._bound = true;
+            reloadBtn.addEventListener('click', doReload);
+          }
+          if (resetBtn && !resetBtn._bound) {
+            resetBtn._bound = true;
+            resetBtn.addEventListener('click', doReset);
+          }
+        }
+
+        function ensurePanel() {
+          var existing =
+            document.getElementById('boot-fallback') ||
+            document.getElementById('boot-error-overlay');
+          if (existing) {
+            bindButtons(existing);
+            return existing;
+          }
+          var overlay = document.createElement('div');
+          overlay.id = 'boot-error-overlay';
+          overlay.setAttribute('role', 'alert');
+
+          var card = document.createElement('div');
+          card.className = 'boot-card';
+
+          var title = document.createElement('h1');
+          title.className = 'boot-title';
+          title.textContent = 'Nivel Cero';
+
+          var msg = document.createElement('p');
+          msg.id = 'boot-msg';
+          msg.className = 'boot-msg';
+
+          var detail = document.createElement('p');
+          detail.id = 'boot-detail';
+          detail.className = 'boot-detail boot-hidden';
+
+          var actions = document.createElement('div');
+          actions.id = 'boot-actions';
+          actions.className = 'boot-actions boot-hidden';
+
+          var reloadBtn = document.createElement('button');
+          reloadBtn.id = 'boot-reload';
+          reloadBtn.type = 'button';
+          reloadBtn.className = 'boot-btn boot-btn-primary';
+          reloadBtn.textContent = 'Recargar';
+
+          var resetBtn = document.createElement('button');
+          resetBtn.id = 'boot-reset';
+          resetBtn.type = 'button';
+          resetBtn.className = 'boot-btn boot-btn-secondary';
+          resetBtn.textContent = 'Reiniciar datos';
+
+          actions.appendChild(reloadBtn);
+          actions.appendChild(resetBtn);
+          card.appendChild(title);
+          card.appendChild(msg);
+          card.appendChild(detail);
+          card.appendChild(actions);
+          overlay.appendChild(card);
+
+          var host = document.body || document.documentElement;
+          if (host) host.appendChild(overlay);
+          bindButtons(overlay);
+          return overlay;
+        }
+
+        function showBootError(detail, isTimeout, force) {
+          if (window.__nivelCeroMounted && !force) return;
+          var text = formatError(detail);
+          if (!force && isIgnored(text)) return;
+          if (isTimeout && hasError) return;
+          if (!isTimeout && hasError && !force) return;
+          if (!isTimeout) hasError = true;
+
+          var panel = ensurePanel();
+          if (!panel) return;
+          panel.setAttribute('role', 'alert');
+
+          var msgEl = panel.querySelector('#boot-msg');
+          var detailEl = panel.querySelector('#boot-detail');
+          var actionsEl = panel.querySelector('#boot-actions');
+
+          if (msgEl) {
+            msgEl.textContent = isTimeout
+              ? 'El juego está tardando más de lo normal en cargar. Espera un momento o recarga la página.'
+              : 'No se pudo iniciar el juego. Si hubo un corte de red o límite de solicitudes, espera unos segundos y recarga.';
+          }
+          if (detailEl) {
+            if (text && !isTimeout) {
+              detailEl.textContent = text;
+              detailEl.classList.remove('boot-hidden');
+            } else if (!hasError) {
+              detailEl.classList.add('boot-hidden');
+            }
+          }
+          if (actionsEl) {
+            actionsEl.classList.remove('boot-hidden');
+          }
+        }
+
+        function onWindowError(ev) {
+          if (window.__nivelCeroMounted || !ev) return;
+          var target = ev.target;
+          if (target && target !== window && target.tagName) {
+            var tag = String(target.tagName).toUpperCase();
+            if (tag === 'SCRIPT' || tag === 'LINK') {
+              var src = target.src || target.href || '';
+              if (tag === 'LINK' && target.rel !== 'stylesheet') return;
+              if (isIgnored(src)) return;
+              showBootError(
+                'Error al cargar archivo (' + tag.toLowerCase() + '): ' + (src || 'desconocido'),
+                false,
+                false
+              );
+            }
+            return;
+          }
+          var filename = ev.filename || '';
+          if (isIgnored(filename) || isIgnored(ev.message)) return;
+          var info = formatError(ev.error) || ev.message || 'Error de ejecución al iniciar';
+          if (filename && info.indexOf(filename) === -1) {
+            info += '\n' + filename + (ev.lineno ? ':' + ev.lineno : '');
+          }
+          showBootError(info, false, false);
+        }
+
+        function onUnhandledRejection(ev) {
+          if (window.__nivelCeroMounted || !ev) return;
+          var info = formatError(ev.reason);
+          if (isIgnored(info)) return;
+          showBootError(info || 'Promesa rechazada al iniciar', false, false);
+        }
+
+        window.__nivelCeroBootError = showBootError;
+        window.__nivelCeroMarkMounted = function () {
+          window.__nivelCeroMounted = true;
+          if (timerId !== null) {
+            window.clearTimeout(timerId);
+            timerId = null;
+          }
+          window.removeEventListener('error', onWindowError, true);
+          window.removeEventListener('unhandledrejection', onUnhandledRejection);
+          var overlay = document.getElementById('boot-error-overlay');
+          if (overlay && overlay.parentNode) {
+            overlay.parentNode.removeChild(overlay);
+          }
+        };
+
+        bindButtons(document.getElementById('boot-fallback'));
+        window.addEventListener('error', onWindowError, true);
+        window.addEventListener('unhandledrejection', onUnhandledRejection);
+        timerId = window.setTimeout(function () {
+          showBootError('', true, false);
+        }, 12000);
+      })();
+    </script>
+    <script
+      id="app-entry"
+      type="module"
+      src="/src/main.tsx"
+      onerror="window.__nivelCeroBootError && window.__nivelCeroBootError('No se pudo cargar el módulo principal del juego (' + (this.src || '/src/main.tsx') + ').', false, false)"
+    ></script>
+  </body>
+</html>

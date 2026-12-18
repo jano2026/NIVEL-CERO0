@@ -1,0 +1,6 @@
+{
+  "name": "Nivel Cero",
+  "description": "Juego pixel art top-down de supervivencia en los Backrooms. Escapa de entidades por un mapa gigante, gana puntos al sobrevivir y desbloquea mejoras y skins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
